@@ -23,6 +23,7 @@
    [frontend-tests.data.fonts-test]
    [frontend-tests.data.imports-test]
    [frontend-tests.data.jobs-test]
+   [frontend-tests.data.kitchen-test]
    [frontend-tests.data.modal-test]
    [frontend-tests.data.nitrate-test]
    [frontend-tests.data.persistence-commits-test]
@@ -80,6 +81,7 @@
    [frontend-tests.fonts-test]
    [frontend-tests.helpers-shapes-test]
    [frontend-tests.helpers.async-test]
+   [frontend-tests.kitchen-core-test]
    [frontend-tests.logic.bool-move-test]
    [frontend-tests.logic.comp-remove-swap-slots-test]
    [frontend-tests.logic.comp-watcher-test]
@@ -317,6 +319,7 @@
    'frontend-tests.data.fonts-test
    'frontend-tests.data.imports-test
    'frontend-tests.data.jobs-test
+   'frontend-tests.data.kitchen-test
    'frontend-tests.worker.component-thumbnails-test
    'frontend-tests.worker.exports-test
    'frontend-tests.worker.fonts-sync-test
@@ -370,6 +373,7 @@
    'frontend-tests.fonts-test
    'frontend-tests.helpers-shapes-test
    'frontend-tests.helpers.async-test
+   'frontend-tests.kitchen-core-test
    'frontend-tests.logic.bool-move-test
    'frontend-tests.logic.comp-remove-swap-slots-test
    'frontend-tests.logic.comp-watcher-test
