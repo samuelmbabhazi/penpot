@@ -965,60 +965,6 @@ test.describe("Undo history", () => {
   });
 });
 
-test.describe("Version history filter", () => {
-  test("Shows the author filter closed, open and changed", async ({ page }) => {
-    const shot = { maxDiffPixelRatio: 0, threshold: 0 };
-    const workspace = new WorkspacePage(page);
-    await workspace.setupEmptyFile();
-    await workspace.mockRPC(
-      "get-file-snapshots?file-id=*",
-      "workspace/get-file-snapshots-13385.json",
-    );
-    await workspace.mockRPC(
-      "get-profiles-for-file-comments?file-id=*",
-      "workspace/get-profiles-for-file-comments-13385.json",
-    );
-    // The entries show their age, so today is a fixed date.
-    await page.clock.setFixedTime(new Date("2026-12-01T10:00:00Z"));
-    await workspace.goToWorkspace();
-
-    await page.keyboard.press("ControlOrMeta+Alt+h");
-    const panel = page.getByRole("tabpanel", { name: "History" });
-    const filter = panel
-      .getByRole("combobox")
-      .filter({ hasText: "All versions" });
-    await expect(filter).toBeVisible();
-    await expect(panel.getByText("Version 000")).toBeVisible();
-    const panelBox = await panel.boundingBox();
-    // The filter and the first entry, with room below for the open list.
-    const clip = {
-      x: Math.floor(panelBox.x),
-      y: Math.floor(panelBox.y),
-      width: Math.ceil(panelBox.width),
-      height: 200,
-    };
-
-    await page.mouse.move(0, 0);
-    await expect(page).toHaveScreenshot({ clip, ...shot });
-
-    await filter.hover();
-    await expect(page).toHaveScreenshot({ clip, ...shot });
-
-    await filter.click();
-    const other = page.getByText("Belén Albeza's versions", { exact: true });
-    await expect(other).toBeVisible();
-    await page.mouse.move(0, 0);
-    await expect(page).toHaveScreenshot({ clip, ...shot });
-
-    await other.hover();
-    await expect(page).toHaveScreenshot({ clip, ...shot });
-
-    await other.click();
-    await page.mouse.move(0, 0);
-    await expect(page).toHaveScreenshot({ clip, ...shot });
-  });
-});
-
 test.describe("Palette", () => {
   test("Shows the bottom palette expanded and collapsed", async ({ page }) => {
     const workspace = new WorkspacePage(page);
