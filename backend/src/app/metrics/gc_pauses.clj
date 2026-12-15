@@ -11,6 +11,7 @@
    [app.common.logging :as l]
    [app.config :as cf]
    [app.metrics :as mtx]
+   [clojure.string :as cstr]
    [cuerdas.core :as str]
    [integrant.core :as ig]
    [promesa.exec :as px])
@@ -74,7 +75,11 @@
 
 (defn- kebab-name
   [value]
-  (str/kebab (str value)))
+  (let [name (str value)
+        name (if (cstr/starts-with? name "ZGC")
+               (cstr/replace-first name "ZGC" "Z")
+               name)]
+    (str/kebab name)))
 
 (defn- trim-names
   [state gc-id name]
@@ -238,15 +243,15 @@
 (defmethod ig/halt-key! ::listener
   [_ {:keys [::source ::thread ::sampler ::state ::emit ::report]}]
   (when source
-    (try
-      (emit (drain-pending state))
-      (catch Throwable cause
-        (report "unable to flush gc pauses on halt" cause)))
     (when sampler
       (px/shutdown-now sampler))
     (try
       (close-source source)
       (catch Throwable cause
         (report "unable to close gc pause stream" cause)))
+    (try
+      (emit (drain-pending state))
+      (catch Throwable cause
+        (report "unable to flush gc pauses on halt" cause)))
     (when thread
       (.interrupt ^Thread thread))))

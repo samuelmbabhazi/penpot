@@ -1184,7 +1184,8 @@ __Since version 2.0.0__
   it if you accept that trade-off. More detail in the [link previews page][9].
 - <code class="language-bash">enable-gc-pause-metrics</code>: publishes individual JVM garbage
   collection pause durations as a histogram on the backend <code class="language-bash">/metrics</code>
-  endpoint, labelled by collector name in kebab-case, for example `g1-old`.
+  endpoint, labelled by collector name in kebab-case while keeping the GC letter,
+  for example `g1-old` or `z-minor`.
   Disabled by default because the listener has a runtime cost; enable it only
   for diagnosis or a controlled canary. Prometheus can scrape the new series
   without configuration changes.

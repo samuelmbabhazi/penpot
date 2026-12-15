@@ -4,7 +4,7 @@
 
 - Start at `app.metrics` for collectors and sampling, `app.main/default-metrics` for backend metric definitions, and `app.jobs.metrics` for job metrics. For queue signals see `mem:backend/rpc-concurrency`.
 - `app.metrics/run!` catches failures while recording on a collector, not missing-instance errors: validation and collector lookup happen outside that guard. Wire the instance into the component and use `app.metrics/instance` when resolving it from a cfg. Register SQL-backed metrics inside the writing transaction via `db/after-commit`; see `mem:backend/db-transactions`.
-- `penpot_jvm_gc_pause_milliseconds` is an opt-in histogram fed by the in-process JFR listener in `app.metrics.gc-pauses` (`enable-gc-pause-metrics`). It records `GCPhasePause` stop-the-world durations with a kebab-case `gc` label, such as `g1-old`, derived from `GarbageCollection` by `gcId`. A pause that arrives before its GC name is buffered briefly in bounded memory and emitted with that name when the event arrives, or once with `unknown` on expiry or halt; no pause is dropped or emitted twice. Keep `jdk.jfr` in the runtime image.
+- `penpot_jvm_gc_pause_milliseconds` is an opt-in histogram fed by the in-process JFR listener in `app.metrics.gc-pauses` (`enable-gc-pause-metrics`). It records `GCPhasePause` stop-the-world durations with a kebab-case `gc` label that keeps the GC letter, such as `g1-old` or `z-minor` from `ZGC Minor`, derived from `GarbageCollection` by `gcId`. A pause that arrives before its GC name is buffered briefly in bounded memory and emitted with that name when the event arrives, or once with `unknown` on expiry or halt; no pause is dropped or emitted twice. Keep `jdk.jfr` in the runtime image.
 
 ## HTTP and process sampling
 
