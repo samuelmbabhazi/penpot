@@ -74,13 +74,13 @@
 (t/deftest known-gc-name-records-the-pause-immediately
   (let [state (atom (gc/new-state))]
     (gc/handle-collection state 1 "G1New")
-    (t/is (= [["g1new" 2.5]] (gc/handle-pause state 1 2.5 0)))
+    (t/is (= [["g1-new" 2.5]] (gc/handle-pause state 1 2.5 0)))
     (t/is (empty? (:pending @state)))))
 
-(t/deftest pause-before-collection-is-emitted-with-the-lowercase-name
+(t/deftest pause-before-collection-is-emitted-with-the-kebab-case-name
   (let [state (atom (gc/new-state))]
     (t/is (empty? (gc/handle-pause state 7 1.25 0)))
-    (t/is (= [["g1old" 1.25]] (gc/handle-collection state 7 "G1Old")))
+    (t/is (= [["g1-old" 1.25]] (gc/handle-collection state 7 "G1Old")))
     (t/is (empty? (gc/expire-pending state 5000)))))
 
 (t/deftest pending-pause-expires-once-with-the-unknown-label
@@ -104,7 +104,7 @@
       (gc/handle-collection state id "G1New"))
     (t/is (= 128 (count (:names @state))))
     (t/is (empty? (gc/handle-pause state 0 1.0 0)))
-    (t/is (= [["g1new" 1.0]] (gc/handle-pause state 128 1.0 0)))))
+    (t/is (= [["g1-new" 1.0]] (gc/handle-pause state 128 1.0 0)))))
 
 (t/deftest disabled-listener-does-not-open-a-stream
   (let [source (make-source)
@@ -128,8 +128,8 @@
     (fire source "jdk.GarbageCollection" {:gc-id 1 :name "ShenandoahG1"})
     (fire source "jdk.GCPhasePause" {:gc-id 1 :millis 0.75})
 
-    (t/is (= 0.0 (sample-bucket metrics "shenandoahg1" 0.5)))
-    (t/is (= 1.0 (sample-bucket metrics "shenandoahg1" 1.0)))
+    (t/is (= 0.0 (sample-bucket metrics "shenandoah-g1" 0.5)))
+    (t/is (= 1.0 (sample-bucket metrics "shenandoah-g1" 1.0)))
 
     (ig/halt-key! ::gc/listener component)
     (t/is @(:closed source))))
@@ -149,5 +149,5 @@
     (fire source "jdk.GCPhasePause" {:gc-id 1})
     (fire source "jdk.GarbageCollection" {:gc-id 2 :name "G1New"})
     (fire source "jdk.GCPhasePause" {:gc-id 2 :millis 2.0})
-    (t/is (= 1.0 (sample-count metrics "g1new")))
+    (t/is (= 1.0 (sample-count metrics "g1-new")))
     (ig/halt-key! ::gc/listener component)))

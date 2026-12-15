@@ -245,8 +245,8 @@
     (t/is (true? (mtx/run! metrics
                            :id :gc-pause
                            :val 1.5
-                           :labels (into-array String ["g1new"]))))
+                           :labels (into-array String ["g1-new"]))))
     (t/is (= 1.0 (bucket-value metrics "penpot_jvm_gc_pause_milliseconds"
-                               ["gc"] ["g1new"] "2.0")))
+                               ["gc"] ["g1-new"] "2.0")))
     (t/is (contains? (sample-names metrics)
                      "penpot_jvm_gc_pause_milliseconds_count"))))

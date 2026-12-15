@@ -11,7 +11,7 @@
    [app.common.logging :as l]
    [app.config :as cf]
    [app.metrics :as mtx]
-   [clojure.string :as cstr]
+   [cuerdas.core :as str]
    [integrant.core :as ig]
    [promesa.exec :as px])
   (:import
@@ -72,9 +72,9 @@
    :pending []
    :next-seq 0})
 
-(defn- lowercase-name
+(defn- kebab-name
   [value]
-  (cstr/lower-case (str value)))
+  (str/kebab (str value)))
 
 (defn- trim-names
   [state gc-id name]
@@ -95,11 +95,11 @@
     pending))
 
 (defn handle-collection
-  "Remember the lowercased GC name for `gc-id` and emit every pause that was
+  "Remember the kebab-case GC name for `gc-id` and emit every pause that was
   buffered for that id."
   [state gc-id jvm-name]
   (locking state
-    (let [name (lowercase-name jvm-name)
+    (let [name (kebab-name jvm-name)
           [old _] (swap-vals! state
                               (fn [current]
                                 (-> current
