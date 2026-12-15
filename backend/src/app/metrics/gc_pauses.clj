@@ -216,14 +216,12 @@
       (on-event source collection-event on-collection)
       (on-event source pause-event on-pause)
 
-      (let [thread (doto (Thread. ^Runnable
-                          (fn []
-                            (try
-                              (start-source source)
-                              (catch Throwable cause
-                                (report "unable to start gc pause stream" cause)))))
-                     (.setName "penpot/gc-pause-stream")
-                     (.setDaemon true))
+      (let [thread (px/thread
+                     {:name "penpot/gc-pause-stream"}
+                     (try
+                       (start-source source)
+                       (catch Throwable cause
+                         (report "unable to start gc pause stream" cause))))
             sampler (sampler-fn expiry-interval-ms
                                 (fn []
                                   (guarded "unable to expire gc pauses"
@@ -231,7 +229,6 @@
                                              state
                                              (System/currentTimeMillis))))
                                 {:name "gc-pause-expiry"})]
-        (.start thread)
         {::mtx/metrics metrics
          ::source source
          ::thread thread
@@ -254,4 +251,4 @@
       (catch Throwable cause
         (report "unable to flush gc pauses on halt" cause)))
     (when thread
-      (.interrupt ^Thread thread))))
+      (px/interrupt! thread))))
