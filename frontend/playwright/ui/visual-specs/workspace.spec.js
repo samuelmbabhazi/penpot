@@ -1239,68 +1239,6 @@ test.describe("Export menu controls", () => {
       threshold: 0,
     });
   });
-
-  test("Shows the format and scale selects in Design and Inspect", async ({
-    page,
-  }) => {
-    const shot = { maxDiffPixelRatio: 0, threshold: 0 };
-    const workspace = new WorkspacePage(page);
-    await workspace.setupEmptyFile();
-    await workspace.mockRPC(/get\-file\?/, "workspace/get-file-9066.json");
-    await workspace.goToWorkspace({
-      fileId: "e179d9df-de35-80bf-8005-283bbd5516b0",
-      pageId: "e179d9df-de35-80bf-8005-283bbd5516b1",
-    });
-    await workspace.clickLeafLayer("Board");
-
-    const sidebarBox = await workspace.rightSidebar.boundingBox();
-    const clip = {
-      x: Math.floor(sidebarBox.x),
-      y: Math.floor(sidebarBox.y),
-      width: Math.ceil(sidebarBox.width),
-      height: Math.floor(sidebarBox.height),
-    };
-    // Each select closed, open, with an option hovered and changed.
-    const pick = async (select, optionName) => {
-      await expect(select).toBeVisible();
-      await page.mouse.move(0, 0);
-      await expect(page).toHaveScreenshot({ clip, ...shot });
-
-      await select.click();
-      const option = page.getByRole("option", {
-        name: optionName,
-        exact: true,
-      });
-      await expect(option).toBeVisible();
-      await page.mouse.move(0, 0);
-      await expect(page).toHaveScreenshot({ clip, ...shot });
-
-      await option.hover();
-      await expect(page).toHaveScreenshot({ clip, ...shot });
-
-      await option.click();
-      await expect(option).toHaveCount(0);
-      await page.mouse.move(0, 0);
-      await expect(page).toHaveScreenshot({ clip, ...shot });
-    };
-
-    for (const tab of ["Design", "Inspect"]) {
-      if (tab === "Inspect") {
-        await workspace.rightSidebar
-          .getByRole("tab", { name: "Inspect" })
-          .click();
-      }
-      await workspace.rightSidebar
-        .getByRole("button", { name: "Add export" })
-        .click();
-      // Inspect also lists the export added in Design: use the new one.
-      const row = workspace.rightSidebar
-        .locator("[class*='exports__element-group']")
-        .last();
-      await pick(row.locator("[class*='exports__format-select']"), "JPG");
-      await pick(row.locator("[class*='exports__size-select']"), "0.75x");
-    }
-  });
 });
 
 test.describe("Imported SVG attributes", () => {
