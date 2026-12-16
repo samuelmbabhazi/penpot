@@ -25,8 +25,6 @@
 (def ^:private pause-event "jdk.GCPhasePause")
 (def ^:private collection-event "jdk.GarbageCollection")
 (def ^:private max-entries 128)
-(def ^:private pending-ttl-ms 1000)
-(def ^:private expiry-interval-ms 100)
 
 (defprotocol IPauseSource
   (enable-event [this event-name])
@@ -117,8 +115,9 @@
 
 (defn handle-pause
   "Record a pause when its GC name is known, otherwise buffer it by `gc-id`.
-  An overfull buffer emits its oldest entry with the `unknown` label."
-  [state gc-id millis now]
+  A pending pause waits for its collection event, buffer overflow or halt:
+  an overfull buffer emits its oldest entry with the `unknown` label."
+  [state gc-id millis]
   (locking state
     (let [[old new] (swap-vals! state
                                 (fn [current]
@@ -126,8 +125,7 @@
                                     current
                                     (let [entry {:id gc-id
                                                  :millis millis
-                                                 :seq (:next-seq current)
-                                                 :expires-at (+ now pending-ttl-ms)}]
+                                                 :seq (:next-seq current)}]
                                       (-> current
                                           (assoc :pending
                                                  (trim-pending (conj (:pending current) entry)))
@@ -137,19 +135,6 @@
         (let [kept (set (map :seq (:pending new)))
               dropped (remove #(contains? kept (:seq %)) (:pending old))]
           (mapv (fn [pending] ["unknown" (:millis pending)]) dropped))))))
-
-(defn expire-pending
-  "Emit buffered pauses whose deadline has passed, once each."
-  [state now]
-  (locking state
-    (let [[old new] (swap-vals! state
-                                (fn [current]
-                                  (update current :pending
-                                          (fn [pending]
-                                            (into [] (remove #(<= (:expires-at %) now)) pending)))))
-          kept (set (map :seq (:pending new)))
-          expired (remove #(contains? kept (:seq %)) (:pending old))]
-      (mapv (fn [pending] ["unknown" (:millis pending)]) expired))))
 
 (defn drain-pending
   "Emit every remaining buffered pause once, for use on halt."
@@ -175,9 +160,8 @@
   (assert (mtx/metrics? (::mtx/metrics params)) "expect valid metrics instance"))
 
 (defmethod ig/init-key ::listener
-  [_ {:keys [::mtx/metrics ::source ::event-reader ::sampler-fn ::enabled]
+  [_ {:keys [::mtx/metrics ::source ::event-reader ::enabled]
       :or {event-reader jfr-event-reader
-           sampler-fn mtx/create-sampler
            enabled (contains? cf/flags :gc-pause-metrics)}}]
   (if-not enabled
     {::mtx/metrics metrics}
@@ -208,8 +192,7 @@
             (guarded "unable to record gc pause"
                      #(handle-pause state
                                     ((:gc-id reader) event)
-                                    ((:millis reader) event)
-                                    (System/currentTimeMillis))))]
+                                    ((:millis reader) event))))]
 
       (enable-event source pause-event)
       (enable-event source collection-event)
@@ -221,27 +204,17 @@
                      (try
                        (start-source source)
                        (catch Throwable cause
-                         (report "unable to start gc pause stream" cause))))
-            sampler (sampler-fn expiry-interval-ms
-                                (fn []
-                                  (guarded "unable to expire gc pauses"
-                                           #(expire-pending
-                                             state
-                                             (System/currentTimeMillis))))
-                                {:name "gc-pause-expiry"})]
+                         (report "unable to start gc pause stream" cause))))]
         {::mtx/metrics metrics
          ::source source
          ::thread thread
-         ::sampler sampler
          ::state state
          ::emit emit
          ::report report}))))
 
 (defmethod ig/halt-key! ::listener
-  [_ {:keys [::source ::thread ::sampler ::state ::emit ::report]}]
+  [_ {:keys [::source ::thread ::state ::emit ::report]}]
   (when source
-    (when sampler
-      (px/shutdown-now sampler))
     (try
       (close-source source)
       (catch Throwable cause

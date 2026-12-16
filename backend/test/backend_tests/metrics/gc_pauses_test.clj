@@ -13,8 +13,7 @@
    [clojure.test :as t]
    [integrant.core :as ig])
   (:import
-   io.prometheus.client.CollectorRegistry
-   java.util.concurrent.Executors))
+   io.prometheus.client.CollectorRegistry))
 
 (defrecord FakeSource [events handlers starts ready closed]
   gc/IPauseSource
@@ -101,11 +100,6 @@
                    (into-array String ["gc" "le"])
                    (into-array String [gc-name (str le)])))
 
-(defn- test-sampler-fn
-  []
-  (fn [_ _ _]
-    (Executors/newSingleThreadScheduledExecutor)))
-
 (defn- start-listener
   ([metrics source]
    (start-listener metrics source event-reader))
@@ -115,8 +109,7 @@
                 {::mtx/metrics metrics
                  ::gc/enabled true
                  ::gc/source source
-                 ::gc/event-reader reader
-                 ::gc/sampler-fn (test-sampler-fn)})))
+                 ::gc/event-reader reader})))
 
 (defn- fire
   [source event-name event]
@@ -126,30 +119,24 @@
   [jvm-name]
   (let [state (atom (gc/new-state))]
     (gc/handle-collection state 1 jvm-name)
-    (ffirst (gc/handle-pause state 1 1.0 0))))
+    (ffirst (gc/handle-pause state 1 1.0))))
 
 (t/deftest known-gc-name-records-the-pause-immediately
   (let [state (atom (gc/new-state))]
     (gc/handle-collection state 1 "G1New")
-    (t/is (= [["g1-new" 2.5]] (gc/handle-pause state 1 2.5 0)))
+    (t/is (= [["g1-new" 2.5]] (gc/handle-pause state 1 2.5)))
     (t/is (empty? (:pending @state)))))
 
-(t/deftest pause-before-collection-is-emitted-with-the-kebab-case-name
+(t/deftest pause-waits-for-the-collection-event-instead-of-expiring
   (let [state (atom (gc/new-state))]
-    (t/is (empty? (gc/handle-pause state 7 1.25 0)))
+    (t/is (empty? (gc/handle-pause state 7 1.25)))
+    (t/is (= 1 (count (:pending @state))))
     (t/is (= [["g1-old" 1.25]] (gc/handle-collection state 7 "G1Old")))
-    (t/is (empty? (gc/expire-pending state 5000)))))
-
-(t/deftest pending-pause-expires-once-with-the-unknown-label
-  (let [state (atom (gc/new-state))]
-    (gc/handle-pause state 3 4.0 0)
-    (t/is (empty? (gc/expire-pending state 999)))
-    (t/is (= [["unknown" 4.0]] (gc/expire-pending state 1001)))
-    (t/is (empty? (gc/expire-pending state 2000)))))
+    (t/is (empty? (:pending @state)))))
 
 (t/deftest pending-buffer-is-bounded
   (let [state (atom (gc/new-state))
-        observations (vec (mapcat #(gc/handle-pause state % 1.0 0)
+        observations (vec (mapcat #(gc/handle-pause state % 1.0)
                                   (range 129)))]
     (t/is (= 1 (count observations)))
     (t/is (= "unknown" (ffirst observations)))
@@ -160,8 +147,8 @@
     (doseq [id (range 129)]
       (gc/handle-collection state id "G1New"))
     (t/is (= 128 (count (:names @state))))
-    (t/is (empty? (gc/handle-pause state 0 1.0 0)))
-    (t/is (= [["g1-new" 1.0]] (gc/handle-pause state 128 1.0 0)))))
+    (t/is (empty? (gc/handle-pause state 0 1.0)))
+    (t/is (= [["g1-new" 1.0]] (gc/handle-pause state 128 1.0)))))
 
 (t/deftest gc-labels-are-kebab-case-and-keep-the-gc-letter
   (t/is (= "g1-old" (label-for "G1Old")))
@@ -200,8 +187,7 @@
     (binding [cf/flags #{:gc-pause-metrics}]
       (let [component (ig/init-key ::gc/listener
                                    {::mtx/metrics metrics
-                                    ::gc/source source
-                                    ::gc/sampler-fn (test-sampler-fn)})]
+                                    ::gc/source source})]
         (try
           (t/is (wait-for (:ready source)))
           (t/is (= 1 @(:starts source)))

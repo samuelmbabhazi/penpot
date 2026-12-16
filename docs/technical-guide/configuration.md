@@ -1188,7 +1188,8 @@ __Since version 2.0.0__
   for example `g1-old` or `z-minor`.
   Disabled by default because the listener has a runtime cost; enable it only
   for diagnosis or a controlled canary. Prometheus can scrape the new series
-  without configuration changes.
+  without configuration changes. The JVM runtime must include the `jdk.jfr`
+  module; the official backend image does.
 
 [1]: /technical-guide/getting-started#configure-penpot-with-elestio
 [2]: /technical-guide/getting-started#configure-penpot-with-docker
